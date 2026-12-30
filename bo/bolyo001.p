@@ -94,6 +94,27 @@ CREATE tt-constraint .
 
 /* **********************  Internal Procedures  *********************** */
 
+&IF DEFINED(EXCLUDE-beforeCreateRecord) = 0 &THEN
+
+&ANALYZE-SUSPEND _UIB-CODE-BLOCK _PROCEDURE beforeCreateRecord Procedure 
+PROCEDURE beforeCreateRecord :
+/*------------------------------------------------------------------------------
+  Purpose:     
+  Parameters:  <none>
+  Notes:       
+------------------------------------------------------------------------------*/
+
+IF {&DBOTempTable}.id-genero = 0 OR {&DBOTempTable}.id-genero = ? THEN DO:
+    ASSIGN {&DBOTempTable}.id-genero = NEXT-VALUE(seq-ss-genero).  
+END.
+
+END PROCEDURE.
+
+/* _UIB-CODE-BLOCK-END */
+&ANALYZE-RESUME
+
+&ENDIF
+
 &IF DEFINED(EXCLUDE-openQueryMain) = 0 &THEN
 
 &ANALYZE-SUSPEND _UIB-CODE-BLOCK _PROCEDURE openQueryMain Procedure 
@@ -141,7 +162,7 @@ IF p-type = "Create":U OR p-type = "Update":U THEN DO:
 
     IF CAN-FIND(FIRST {&DBOTable}
         WHERE {&DBOTable}.descricao = {&DBOTempTable}.descricao
-        AND {&DBOTable}.id-genero <> {&DBOTable}.id-genero)  THEN DO:
+        AND {&DBOTable}.id-genero <> {&DBOTempTable}.id-genero)  THEN DO:
         RUN insertErrorManual IN THIS-PROCEDURE
             (INPUT 8 , INPUT "EMS":U , INPUT "ERROR":U , INPUT "":U ,
              INPUT "Descri‡Æo j  existente.":U , 
@@ -149,8 +170,9 @@ IF p-type = "Create":U OR p-type = "Update":U THEN DO:
             .
     END.
     
-    IF {&DBOTable}.descricao = ?
-        OR TRIM({&DBOTable}.descricao) = "" THEN DO:
+    IF CAN-FIND (FIRST {&DBOTempTable}
+        WHERE {&DBOTempTable}.descricao = ?
+        OR TRIM({&DBOTempTable}.descricao) = "") THEN DO:
         RUN insertErrorManual IN THIS-PROCEDURE
             (INPUT 8 , INPUT "EMS":U , INPUT "ERROR":U , INPUT "":U ,
              INPUT "Descri‡Æo ‚ obrigat¢ria.":U , 
